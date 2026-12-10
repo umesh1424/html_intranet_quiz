@@ -184,7 +184,85 @@ document.addEventListener('DOMContentLoaded', async () => {
   let submitting = false;
   let isDemoQuiz = false;
 
+  const blockCodingActivityUrl = 'https://edulabs.technikh.com/activities/6/mathematics/factors-and-multiples/math-blocks/index.html';
+  const blockCodingOrigin = new URL(blockCodingActivityUrl).origin;
+  let blockRecipeRequestId = 0;
+
+  function formatBlockRecipe(code) {
+    const { app, version, config, workspace } = JSON.parse(code);
+    const topBlocks = workspace?.blocks?.blocks;
+    if (app !== 'number-garden' || version !== 1 || !Array.isArray(topBlocks)
+        || !Array.isArray(config?.numbers) || !config.numbers.every(Number.isInteger)
+        || !Number.isInteger(config.end)) {
+      throw new Error('EduLabs returned an invalid block program.');
+    }
+    const start = topBlocks.filter(block => block.type === 'garden_start')
+      .sort((a, b) => a.y - b.y || a.x - b.x)[0];
+    if (!start) throw new Error('Add a START block before copying your recipe.');
+
+    const labels = {
+      start: '🌱 START',
+      empty_lists: 'Make an empty list for each number',
+      add_to_list: 'Add number × i to each list',
+      factor_lists: 'List all factors of each number',
+      intersection: 'Keep the common numbers ∩',
+      minimum: 'Choose the SMALLEST common number',
+      maximum: 'Choose the GREATEST common number',
+      ladder_lcm: 'Divide by primes until all are 1',
+      ladder_hcf: 'Divide only when ALL divide exactly',
+      product: 'Multiply the saved divisors',
+      prime_factors: 'Split each number into prime factors',
+      factor_tree: 'Grow a prime factor tree',
+      max_powers: 'Take the MOST of each prime; multiply',
+      min_powers: 'Take the SHARED primes; multiply',
+      euclid: 'Repeat division; keep the remainder',
+      subtraction: 'Subtract smaller from larger until equal',
+      binary: 'Halve evens; subtract odds to find HCF',
+      relationship_lcm: 'LCM = a × b ÷ HCF (pair by pair)',
+      relationship_hcf: 'HCF = a × b ÷ LCM (pair by pair)',
+      incremental: 'Hop by the biggest until all divide',
+      brute: 'Try 1, 2, 3… until all divide',
+      pairwise: 'Find LCM of two; repeat with the next',
+      coprime: 'Divide by HCF; multiply reduced parts × HCF',
+      print: '📣 Print my discovery',
+      stop: '🏁 STOP',
+      input: `INPUT numbers = [${config.numbers.join(', ')}], end = ${config.end}`,
+      repeat: `FOR i = 1 TO ${config.end}`,
+    };
+    const lines = [];
+    function readChain(first, depth) {
+      for (let block = first; block; block = block.next?.block) {
+        const type = block.enabled === false ? 'disabled' : block.type.replace(/^garden_/, '');
+        lines.push('  '.repeat(depth) + (Object.hasOwn(labels, type) ? labels[type] : type));
+        readChain(block.inputs?.DO?.block, depth + 1);
+      }
+    }
+    readChain(start, 0);
+    if (topBlocks.length > 1) lines.push('', '(Some blocks are not connected to START.)');
+    return lines.join('\n');
+  }
+
   function getDemoQuizData() {
+    if (code?.trim().toUpperCase() === 'BLOCKDEMO') {
+      return {
+        quiz: {
+          id: 'quiz-demo-block-coding',
+          title: 'Block Coding Demo',
+          access_code: 'BLOCKDEMO',
+          duration_minutes: 20,
+          rounds: 1,
+          question_count: 1,
+          offline_mode: false
+        },
+        questions: [{
+          id: 'q-demo-block-coding',
+          type: 'Block Coding',
+          question_text: 'Complete the Factors and Multiples activity, then enter your answer below.',
+          correct_option: ''
+        }]
+      };
+    }
+
     return {
       quiz: {
         id: 'quiz-demo-001',
@@ -301,6 +379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function resolveQuestionType(q) {
     if (!q) return 'MCQ';
     const rawType = (q.type || '').trim().toUpperCase();
+    if (rawType === 'BLOCK CODING' || rawType === 'BLOCK_CODING') return 'Block Coding';
     if (rawType === 'MCQ') return 'MCQ';
     if (rawType === 'FIB' || rawType === 'FILL IN THE BLANKS') return 'FIB';
     if (rawType === 'HTML' || rawType.includes('HTML') || rawType.includes('CODESTUDIO') || rawType === 'CODE') return 'HTML';
@@ -761,6 +840,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (type === 'FIB') return 1;
     if (type === 'HTML') return 3;
     if (type === 'EXCEL') return 4;
+    if (type === 'Block Coding') return 5;
     return 2;
   }
 
@@ -811,7 +891,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Load Quiz Data
   async function loadQuizData() {
     try {
-      const isDemoCode = Boolean(code && ['DEMO', 'TEST', 'TESTQUIZ', 'LEVELUP'].includes(code.trim().toUpperCase()));
+      const isDemoCode = Boolean(code && ['DEMO', 'TEST', 'TESTQUIZ', 'LEVELUP', 'BLOCKDEMO'].includes(code.trim().toUpperCase()));
 
       if (typeof window.ensureSupabaseClient === 'function') {
         try { await window.ensureSupabaseClient(); } catch (e) {}
@@ -1071,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Dynamically expand quiz card container for HTML and EXCEL practical workspaces
     if (quizCardContainer) {
-      if (qType === 'HTML' || qType === 'EXCEL') {
+      if (qType === 'HTML' || qType === 'EXCEL' || qType === 'Block Coding') {
         quizCardContainer.classList.remove('max-w-2xl');
         quizCardContainer.classList.add('max-w-6xl');
       } else {
@@ -1176,6 +1256,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           />
         `;
       }
+    } else if (qType === 'Block Coding') {
+      questionTextDisplay.innerHTML = formatQuestionText(q.question_text);
+      optionsHtml = `
+        <div class="space-y-3">
+          <iframe id="block-coding-frame" class="block-coding-activity" src="${blockCodingActivityUrl}?parentOrigin=${encodeURIComponent(window.location.origin)}" title="EduLabs Factors and Multiples activity"></iframe>
+          <label for="student-text-answer" class="block font-semibold">Your answer</label>
+          <button type="button" id="copy-block-recipe" class="px-3 py-2 rounded-lg bg-blue-700 text-white">Copy recipe to answer</button>
+          <p id="block-recipe-status" role="status" class="text-sm text-slate-600"></p>
+          <textarea id="student-text-answer" rows="5" class="w-full rounded-xl border border-slate-300 p-3">\n${escapeHtml(selectedAns ?? '')}</textarea>
+        </div>`;
     } else if (qType === 'HTML') {
       questionTextDisplay.innerHTML = formatQuestionText(q.question_text);
       const rawSavedCode = selectedAns || '';
@@ -1547,7 +1637,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     optionsContainer.innerHTML = optionsHtml;
 
     // Add input event listener for text answer to save as user types
-    if (qType === 'FIB' && getFibBlankCount(q.question_text) > 0) {
+    if (qType === 'Block Coding') {
+      const answer = document.getElementById('student-text-answer');
+      answer.addEventListener('input', () => saveAnswerWithTimestamp(q.id, answer.value));
+      const frame = document.getElementById('block-coding-frame');
+      const copyButton = document.getElementById('copy-block-recipe');
+      const status = document.getElementById('block-recipe-status');
+      copyButton.addEventListener('click', () => {
+        const requestId = ++blockRecipeRequestId;
+        copyButton.disabled = true;
+        status.textContent = 'Reading your blocks…';
+
+        function finish(message) {
+          clearTimeout(timeout);
+          window.removeEventListener('message', receiveRecipe);
+          copyButton.disabled = false;
+          status.textContent = message;
+        }
+
+        function receiveRecipe(event) {
+          if (event.origin !== blockCodingOrigin || event.source !== frame.contentWindow) return;
+          const data = event.data;
+          if (data?.type !== 'LEVELUP_CODE_RESPONSE' || data.requestId !== requestId) return;
+          if (!answer.isConnected) {
+            finish('');
+            return;
+          }
+          try {
+            answer.value = formatBlockRecipe(data.code);
+            saveAnswerWithTimestamp(q.id, answer.value);
+            finish('Recipe copied and saved.');
+          } catch {
+            finish('Could not read the recipe. Run your blocks and try again.');
+          }
+        }
+
+        const timeout = setTimeout(() => finish('EduLabs did not respond. Wait for the activity to load, then try again.'), 5000);
+        window.addEventListener('message', receiveRecipe);
+        frame.contentWindow.postMessage({ type: 'LEVELUP_CODE_REQUEST', requestId }, blockCodingOrigin);
+      });
+    } else if (qType === 'FIB' && getFibBlankCount(q.question_text) > 0) {
       const inlineInputs = questionTextDisplay.querySelectorAll('.inline-fib-input');
       const updateInlineAnswers = () => {
         const parts = [];
@@ -2289,7 +2418,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return Boolean(studentLetter && correctLetter && studentLetter === correctLetter);
     }
 
-    if (qType === 'HTML' || qType === 'EXCEL') {
+    if (qType === 'HTML' || qType === 'EXCEL' || qType === 'Block Coding') {
       // Practical submissions are preserved for teacher grading
       return false;
     }

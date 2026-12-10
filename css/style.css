@@ -282,3 +282,11 @@ body {
 #question-text-display .question-markdown-table-wrap th {
   font-weight: 700 !important;
 }
+.block-coding-activity {
+  display: block;
+  width: 100%;
+  height: clamp(32rem, 75vh, 55rem);
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: white;
+}

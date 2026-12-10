@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function resolveQuestionType(item) {
     if (!item) return 'MCQ';
     const rawType = (item.type || '').trim().toUpperCase();
+    if (rawType === 'BLOCK CODING' || rawType === 'BLOCK_CODING') return 'Block Coding';
     if (rawType === 'MCQ') return 'MCQ';
     if (rawType === 'FIB') return 'FIB';
     if (rawType === 'HTML' || rawType.includes('HTML') || rawType.includes('CODESTUDIO') || rawType === 'CODE') return 'HTML';

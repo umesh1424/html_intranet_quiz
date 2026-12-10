@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateQuestionTypeUI() {
     const qType = questionTypeSelect ? questionTypeSelect.value : 'MCQ';
     const isMCQ = qType === 'MCQ';
+    document.getElementById('block-coding-hint')?.classList.toggle('hidden', qType !== 'Block Coding');
 
     if (mcqFieldsContainer) {
       if (isMCQ) {
@@ -485,6 +486,8 @@ Rules:
         qType = 'Short Answer';
       } else if (rawType === 'HTML' || rawType === 'CODESTUDIO') {
         qType = 'HTML';
+      } else if (rawType === 'BLOCK CODING' || rawType === 'BLOCK_CODING') {
+        qType = 'Block Coding';
       } else if (rawType === 'EXCEL' || rawType === 'XLSX' || rawType === 'TABLE') {
         qType = 'EXCEL';
       }
@@ -693,6 +696,7 @@ Rules:
 
   function normalizeQuestionType(type) {
     const rawType = String(type || 'MCQ').trim().toUpperCase();
+    if (rawType === 'BLOCK CODING' || rawType === 'BLOCK_CODING') return 'Block Coding';
     if (rawType === 'FIB' || rawType === 'FILL IN THE BLANK' || rawType === 'FILL IN THE BLANKS') {
       return 'FIB';
     }
