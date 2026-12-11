@@ -33,7 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const paperSelect = document.getElementById('choice-paper');
   const paperControls = document.getElementById('choice-paper-controls');
   const supportedChoiceTypes = ['MCQ', 'FIB', 'FILL IN THE BLANKS', 'SHORT ANSWER',
-    'CODE', 'CODE TYPE', 'HTML', 'CSS', 'JS', 'JAVASCRIPT', 'JAVA', 'CODESTUDIO'];
+    'CODE', 'CODE TYPE', 'HTML', 'CSS', 'JS', 'JAVASCRIPT', 'JAVA', 'CODESTUDIO',
+    'BLOCK CODING', 'BLOCK_CODING'];
   let choicePapers = [[], [], []];
   let standardQuestions = [];
   let activePaper = 0;
@@ -263,7 +264,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render question list
   function renderQuestions({ preserveScroll = false } = {}) {
-    const filtered = getFilteredQuestions().filter(q =>
+    const taggedQuestions = getFilteredQuestions();
+    const filtered = taggedQuestions.filter(q =>
       !Number(choiceMode.value) || supportedChoiceTypes.includes(q.type.trim().toUpperCase()));
 
     if (filtered.length === 0) {
@@ -272,8 +274,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           <i data-lucide="alert-circle" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
           <h3 class="text-sm font-semibold text-slate-700">No questions available</h3>
           <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            ${selectedTagFilter !== 'all'
-              ? `No questions registered under the tag "${selectedTagFilter}".`
+            ${taggedQuestions.length
+              ? 'The questions under this filter are only available in Standard mode.'
+              : selectedTagFilter !== 'all'
+              ? `No questions registered under the tag "${escapeHtml(selectedTagFilter)}".`
               : 'You do not have any questions registered in the global bank yet.'}
           </p>
           <a

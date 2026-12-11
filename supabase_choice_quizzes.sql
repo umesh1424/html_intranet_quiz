@@ -136,7 +136,8 @@ begin
     into snapshot
     from jsonb_array_elements_text(paper) with ordinality item(id, pos)
     join public.question_bank q on q.id = item.id::uuid and q.teacher_id = owner_id
-    where upper(q.type) in ('MCQ','FIB','FILL IN THE BLANKS','SHORT ANSWER','CODE','CODE TYPE','HTML','CSS','JS','JAVASCRIPT','JAVA','CODESTUDIO');
+    where upper(btrim(q.type)) in ('MCQ','FIB','FILL IN THE BLANKS','SHORT ANSWER','CODE','CODE TYPE',
+      'HTML','CSS','JS','JAVASCRIPT','JAVA','CODESTUDIO','BLOCK CODING','BLOCK_CODING');
     if snapshot is null or jsonb_array_length(snapshot) <> jsonb_array_length(paper)
       or (select count(distinct value) from jsonb_array_elements_text(paper)) <> jsonb_array_length(paper) then
       raise exception 'Select distinct supported questions from your question bank for each paper.';
